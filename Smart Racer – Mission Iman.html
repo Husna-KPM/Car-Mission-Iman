@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Smart Racer – Mission Iman</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 100px 0 10px;display:none;pointer-events:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;font-weight:700;font-size:clamp(12px,2.3vmin,18px)}
+.pill{background:rgba(10,18,32,.65);padding:5px 11px;border-radius:99px}
+#bar{position:relative;height:8px;margin:12px 6px 0;background:rgba(255,255,255,.28);border-radius:9px}
+#bar i{position:absolute;top:-4px;width:16px;height:16px;border-radius:50%;border:2px solid #fff;margin-left:-8px;left:0}
+#bp{background:#22c55e}#ba{background:#ef4444}
+#tools{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:6px;z-index:5}
+#tools button{width:38px;height:38px;border-radius:50%;border:0;background:rgba(10,18,32,.7);color:#fff;font-size:18px;cursor:pointer}
+#ctl{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:none;justify-content:space-between;pointer-events:none}
+#ctl div{display:flex;gap:12px;pointer-events:auto}
+.b{width:clamp(58px,14vmin,88px);height:clamp(58px,14vmin,88px);border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.4);color:#fff;font-size:clamp(22px,5vmin,34px);touch-action:none}
+#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,10,20,.55);padding:12px;z-index:4}
+#ov.clear{background:transparent;pointer-events:none}
+.card{width:min(94vw,560px);max-height:94vh;overflow:auto;background:linear-gradient(160deg,#10243f,#0b1626);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:clamp(14px,3vmin,26px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:pan-y}
+.card h1{font-size:clamp(22px,5vmin,36px);margin:0 0 6px}
+.card ul{text-align:left;line-height:1.7;padding-left:20px;font-size:clamp(14px,2.6vmin,18px);margin:12px 0 18px}
+.btn{background:linear-gradient(135deg,#f59e0b,#ef4444);border:0;color:#fff;font-weight:800;padding:12px 26px;border-radius:14px;font-size:clamp(16px,3vmin,22px);cursor:pointer;touch-action:manipulation}
+.opt{display:block;width:100%;margin:8px 0;padding:clamp(10px,2.4vmin,16px);font-size:clamp(15px,3vmin,22px);border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font-weight:600;cursor:pointer;touch-action:manipulation}
+.opt.ok{background:#16a34a;border-color:#86efac}.opt.no{background:#dc2626;border-color:#fca5a5}
+.tag{display:inline-block;background:#f59e0b;color:#1a1200;font-weight:800;border-radius:99px;padding:3px 12px;font-size:13px;margin-bottom:8px}
+.q{font-size:clamp(17px,3.4vmin,26px);font-weight:700;margin:4px 0 10px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><div class="row"><span class="pill" id="hr"></span><span class="pill" id="hl"></span><span class="pill" id="hs"></span><span class="pill" id="hv"></span></div><div id="bar"><i id="bp"></i><i id="ba"></i></div></div>
+<div id="tools"><button id="mu" aria-label="Bunyi">🔊</button><button id="fs" aria-label="Skrin penuh">⛶</button></div>
+<div id="ctl"><div><button class="b" id="bl">◀</button><button class="b" id="br">▶</button></div><div><button class="b" id="bd">▼</button><button class="b" id="bu">▲</button></div></div>
+<div id="ov"></div>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+if(!g.roundRect)g.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+const Q=[["Berapakah bilangan Rukun Iman?",["5","6","7"],1],["Siapakah Tuhan yang wajib disembah?",["Allah SWT","Malaikat","Nabi"],0],["Kitab al-Quran diturunkan kepada nabi?",["Nabi Musa AS","Nabi Isa AS","Nabi Muhammad SAW"],2],["Malaikat yang menyampaikan wahyu ialah?",["Mikail","Jibril","Israfil"],1],["Apakah rukun iman yang pertama?",["Beriman kepada Allah","Beriman kepada Rasul","Beriman kepada Kitab"],0],
+["Berapakah bilangan waktu solat fardu sehari semalam?",["3 waktu","4 waktu","5 waktu"],2],["Apakah solat fardu yang mempunyai 2 rakaat?",["Subuh","Zuhur","Isyak"],0],["Apakah arah yang dituju oleh umat Islam ketika solat?",["Masjid Nabawi","Kaabah","Masjid al-Aqsa"],1],["Apakah nama bersuci menggunakan air sebelum solat?",["Wuduk","Tawaf","Saie"],0],["Bilakah umat Islam diwajibkan berpuasa pada bulan Ramadan?",["Sepanjang hari tanpa berbuka","Dari terbit fajar hingga terbenam matahari","Dari tengah malam hingga subuh"],1],
+["Siapakah nabi terakhir?",["Nabi Isa AS","Nabi Ibrahim AS","Nabi Muhammad SAW"],2],["Di manakah Nabi Muhammad SAW dilahirkan?",["Madinah","Makkah","Palestin"],1],["Siapakah nama ibu Nabi Muhammad SAW?",["Aminah binti Wahab","Khadijah binti Khuwailid","Fatimah binti Asad"],0],["Apakah gelaran Nabi Muhammad SAW sebelum menjadi rasul?",["Al-Faruq","Al-Amin","As-Siddiq"],1],["Apakah nama gua tempat Nabi Muhammad SAW menerima wahyu pertama?",["Gua Thur","Gua Hira'","Gua Uhud"],1],
+["Apakah ucapan yang sesuai apabila bertemu rakan Muslim?",["Selamat tinggal","Assalamualaikum","Terima kasih"],1],["Apakah yang perlu dilakukan sebelum makan?",["Membaca doa dan Bismillah","Bermain","Bercakap dengan kuat"],0],["Apakah sikap yang perlu diamalkan apabila guru sedang mengajar?",["Berbual","Mengganggu rakan","Memberikan perhatian"],2],["Apakah tindakan yang betul apabila menjumpai barang milik rakan?",["Menyimpannya","Memulangkannya kepada pemilik","Menggunakannya tanpa izin"],1],["Apakah sikap yang ditunjukkan apabila membantu orang yang memerlukan?",["Kasih sayang dan prihatin","Sombong","Mementingkan diri"],0]];
+const SEC=['Bahagian A: Akidah','Bahagian B: Ibadah','Bahagian C: Sirah','Bahagian D: Akhlak dan Adab'];
+const RD=['#40444d','#494d57'];
+const TH=[{n:'Hutan Hijau',sky:['#6ab8f5','#dff3ff'],gr:['#2f8f3a','#37a344'],t:'tree',tc:'#1f6b2a'},
+{n:'Padang Pasir',sky:['#ff9f55','#ffe9b8'],gr:['#dfb46a','#e9c47e'],t:'cactus',tc:'#3f8a3f'},
+{n:'Gunung Salji',sky:['#8aa7cc','#eaf2fb'],gr:['#f3f7fb','#e0e9f2'],t:'pine',tc:'#2c5a49'},
+{n:'Senja Bandar',sky:['#35266b','#ff9a76'],gr:['#2a3040','#343b4d'],t:'tree',tc:'#16303a'},
+{n:'Pantai Biru',sky:['#3aa9ff','#d2f3ff'],gr:['#f0d9a0','#e6ca88'],t:'palm',tc:'#2e9d5b'}];
+const F=300,MAXV=700,rnd=(a,b)=>a+Math.random()*(b-a);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let W,H,hz,carY,HW,state='menu',ri=0,lives=10,score=0,order=[],pos=0,sp=0,x=0,L=7000,boost=0,inv=0,asked=false,curve=0,shake=0,obs=[],ai={z:0,x:0},t=0;
+const keys={l:0,r:0,up:0,dn:0};
+function rs(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);hz=H*.38;carY=H*.84;HW=Math.min(W*.45,H*.6)}
+addEventListener('resize',rs);rs();
+/* ===== Bunyi ===== */
+let AC,master,eng,engG,mute=false;
+function initAudio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.7;master.connect(AC.destination);eng=AC.createOscillator();eng.type='sawtooth';engG=AC.createGain();engG.gain.value=0;eng.connect(engG);engG.connect(master);eng.start();music()}catch(e){}}
+function tone(f,d,ty='sine',v=.2,sl=0,dl=0){if(!AC||mute)return;const s=AC.currentTime+dl,o=AC.createOscillator(),k=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,s);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+sl),s+d);k.gain.setValueAtTime(v,s);k.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(k);k.connect(master);o.start(s);o.stop(s+d+.02)}
+const mel=[0,2,4,2,5,4,2,1,0,2,4,6,5,4,2,0],sc=[220,261.6,293.7,329.6,392,440,523.3];let ms=0;
+function music(){setInterval(()=>{if(mute||!AC)return;tone(sc[mel[ms%16]],.2,'triangle',.06);if(ms%4==0)tone([110,110,130.8,98][(ms>>2)%4],.5,'square',.035);ms++},230)}
+const sfx={ok(){tone(523,.12,'triangle',.25);tone(659,.12,'triangle',.25,0,.1);tone(784,.3,'triangle',.25,0,.2)},no(){tone(220,.45,'sawtooth',.2,-140)},crash(){tone(140,.35,'sawtooth',.3,-90);tone(70,.4,'square',.25,-30)},boost(){tone(250,.7,'sawtooth',.15,900)},win(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.25,0,i*.13))},beep(h){tone(h?880:440,h?.5:.2,'square',.15)}};
+/* ===== Paparan ===== */
+const ov=$('ov');
+function show(h,clear){ov.className=clear?'clear':'';ov.innerHTML=h;ov.style.display='flex'}
+function hide(){ov.style.display='none'}
+function menu(){state='menu';$('hud').style.display=$('ctl').style.display='none';show(`<div class="card"><div class="tag">🏁 Racing + Cabaran Ilmu</div><h1>Smart Racer</h1><div style="opacity:.8;font-weight:700">Mission Iman</div><ul><li>⬆ Pecut · ⬇ Brek · ⬅ ➡ Elak halangan (atau butang di skrin)</li><li>❓ Jawab soalan di pintu tengah trek untuk dapat <b>BOOST 🚀</b></li><li>Menang 20 pusingan menentang AI. Anda ada <b>10 nyawa ❤</b></li></ul><button class="btn" id="go">Mula Bermain ▶</button></div>`);$('go').onclick=start}
+function start(){initAudio();lives=10;score=0;ri=0;order=shuf([...Array(20).keys()]);setup()}
+function setup(){L=7000+ri*350;pos=0;sp=0;x=0;boost=0;inv=0;asked=false;ai={z:80,x:.5,sp:0};obs=[];
+ const n=10+ri;for(let i=0;i<n;i++)obs.push({z:900+(L-1700)*(i+rnd(0,.9))/n,x:rnd(-.8,.8),t:i%2,hit:0});
+ $('hud').style.display='block';$('ctl').style.display='flex';state='count';count(3)}
+function count(n){if(n>0){show(`<div style="text-align:center;text-shadow:0 4px 20px #000"><div style="font-weight:800;font-size:clamp(16px,3.5vmin,26px)">Pusingan ${ri+1}/20 · ${TH[ri%5].n}</div><div style="font-size:min(28vmin,140px);font-weight:900">${n}</div></div>`,1);sfx.beep(0);setTimeout(()=>count(n-1),800)}else{show(`<div style="font-size:min(22vmin,110px);font-weight:900;color:#4ade80;text-shadow:0 4px 20px #000">GO!</div>`,1);sfx.beep(1);state='race';setTimeout(()=>{if(state=='race')hide()},700)}}
+function ask(){state='quiz';const q=Q[order[ri]],s=order[ri]/5|0,ix=shuf([0,1,2]);
+ show(`<div class="card"><div class="tag">${SEC[s]}</div><div class="q">${q[0]}</div>${ix.map(i=>`<button class="opt" data-i="${i}">${q[1][i]}</button>`).join('')}</div>`);
+ let done=0;ov.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(done)return;done=1;const ok=+b.dataset.i==q[2];
+  b.classList.add(ok?'ok':'no');if(!ok)ov.querySelectorAll('.opt').forEach(o=>{if(+o.dataset.i==q[2])o.classList.add('ok')});
+  if(ok){boost=5;score+=50;sfx.ok();setTimeout(sfx.boost,350)}else{lives--;sfx.no()}
+  setTimeout(()=>{if(lives<=0)return gameOver();hide();state='race'},1300)})}
+function crash(){lives--;sp*=.35;inv=1.6;shake=.35;sfx.crash();if(lives<=0)gameOver()}
+function gameOver(){state='over';show(`<div class="card"><h1>💔 Nyawa Habis</h1><p>Anda sampai Pusingan ${ri+1}/20<br>Skor: <b>${score}</b></p><button class="btn" id="rt">Cuba Lagi ↻</button></div>`);$('rt').onclick=start}
+function finish(){state='end';const p=ai.z>=L?2:1;score+=p==1?100:50;sfx.win();
+ if(ri==19){show(`<div class="card"><h1>🏆 Tahniah, Juara!</h1><p>Anda tamatkan semua 20 pusingan<br>Skor akhir: <b>${score}</b> · Nyawa: ${lives}❤</p><button class="btn" id="rt">Main Semula ↻</button></div>`);$('rt').onclick=start;return}
+ show(`<div class="card"><h1>${p==1?'🏆 Anda Menang!':'🥈 Tempat Ke-2'}</h1><p>Pusingan ${ri+1} selesai · Skor ${score} · ❤ ${lives}</p><button class="btn" id="nx">Pusingan Seterusnya ▶</button></div>`);$('nx').onclick=()=>{ri++;setup()}}
+/* ===== Kemas kini ===== */
+function update(dt){t+=dt;shake=Math.max(0,shake-dt);
+ if(state=='menu'||state=='over'){pos+=260*dt;sp=MAXV*.4;curve=Math.sin(t*.3)*.6;return}
+ if(state!='race')return;
+ curve=Math.sin(pos/900+ri*1.7)*(.6+(ri%4)*.2);
+ const tgt=(keys.up?1:keys.dn?.15:.5)*MAXV*(boost>0?1.45:1);sp+=(tgt-sp)*Math.min(1,dt*(keys.up?1.2:2));
+ const sf=Math.min(sp/MAXV,1.4);
+ x+=(keys.r-keys.l)*dt*1.9*(.45+Math.min(sf,1))-curve*sf*dt*.55;x=Math.max(-.92,Math.min(.92,x));
+ pos+=sp*dt;boost-=dt;inv-=dt;
+ ai.sp=MAXV*(.74+.011*ri)*(1+.06*Math.sin(t*.8+ri));ai.z+=ai.sp*dt;ai.x=.55*Math.sin(ai.z/500+ri);
+ for(const o of obs){if(o.hit)continue;const d=o.z-pos;if(d<14&&d>-14&&Math.abs(o.x-x)<.17&&inv<=0){o.hit=1;crash();if(state!='race')return}}
+ if(!asked&&pos>=L*.5){asked=true;ask();return}
+ if(pos>=L)finish()}
+/* ===== Lukis ===== */
+const off=s=>curve*(1-s)*(1-s)*W*.3;
+function P(dz,lat){const s=F/(dz+F);return{s,y:hz+(carY-hz)*s,x:W/2+off(Math.min(s,1))+lat*HW*s,u:HW*s}}
+function car(sx,y,u,col,fl){const w=u*.34,h=w*.62;
+ g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(sx,y,w*.62,h*.22,0,0,7);g.fill();
+ g.fillStyle='#111';g.fillRect(sx-w*.62,y-h*.5,w*.2,h*.5);g.fillRect(sx+w*.42,y-h*.5,w*.2,h*.5);
+ if(fl){g.fillStyle='#ffb020';g.beginPath();g.moveTo(sx-w*.2,y-h*.1);g.lineTo(sx,y+h*(.7+Math.random()*.6));g.lineTo(sx+w*.2,y-h*.1);g.fill()}
+ g.fillStyle='rgba(150,210,255,.9)';g.beginPath();g.roundRect(sx-w*.36,y-h*1.4,w*.72,h*.6,w*.1);g.fill();
+ g.fillStyle=col;g.beginPath();g.roundRect(sx-w*.5,y-h*.95,w,h*.8,w*.12);g.fill();
+ g.fillStyle='#111';g.fillRect(sx-w*.56,y-h*1.08,w*1.12,h*.1);
+ g.fillStyle='#ff3b3b';g.fillRect(sx-w*.44,y-h*.8,w*.2,h*.12);g.fillRect(sx+w*.24,y-h*.8,w*.2,h*.12)}
+function deco(dz,lat){const p=P(dz,lat),u=p.u*1.2,th=TH[ri%5];if(p.x<-u||p.x>W+u)return;const X=p.x,Y=p.y;
+ if(th.t=='tree'){g.fillStyle='#5a3b1e';g.fillRect(X-u*.04,Y-u*.3,u*.08,u*.3);g.fillStyle=th.tc;g.beginPath();g.arc(X,Y-u*.5,u*.22,0,7);g.fill()}
+ else if(th.t=='cactus'){g.fillStyle=th.tc;g.fillRect(X-u*.04,Y-u*.5,u*.08,u*.5);g.fillRect(X-u*.14,Y-u*.34,u*.1,u*.05);g.fillRect(X-u*.14,Y-u*.4,u*.04,u*.1);g.fillRect(X+u*.04,Y-u*.28,u*.1,u*.05);g.fillRect(X+u*.1,Y-u*.34,u*.04,u*.1)}
+ else if(th.t=='pine'){g.fillStyle='#4a3524';g.fillRect(X-u*.03,Y-u*.12,u*.06,u*.12);g.fillStyle=th.tc;g.beginPath();g.moveTo(X,Y-u*.8);g.lineTo(X-u*.2,Y-u*.1);g.lineTo(X+u*.2,Y-u*.1);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(X,Y-u*.8);g.lineTo(X-u*.07,Y-u*.6);g.lineTo(X+u*.07,Y-u*.6);g.fill()}
+ else{g.strokeStyle='#8a5a2b';g.lineWidth=Math.max(1,u*.06);g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+u*.08,Y-u*.3,X,Y-u*.6);g.stroke();g.fillStyle=th.tc;for(const a of[-.5,0,.5]){g.beginPath();g.ellipse(X+a*u*.3,Y-u*.62-Math.abs(a)*-u*.05,u*.16,u*.05,a,0,7);g.fill()}}}
+function drawObs(o,dz){const p=P(dz,o.x),u=p.u,X=p.x,Y=p.y;
+ g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(X,Y,u*.1,u*.025,0,0,7);g.fill();
+ if(o.t){g.fillStyle='#b45309';g.fillRect(X-u*.07,Y-u*.17,u*.14,u*.17);g.fillStyle='#fbbf24';g.fillRect(X-u*.07,Y-u*.12,u*.14,u*.03)}
+ else{g.fillStyle='#f97316';g.beginPath();g.moveTo(X,Y-u*.22);g.lineTo(X-u*.07,Y);g.lineTo(X+u*.07,Y);g.fill();g.fillStyle='#fff';g.fillRect(X-u*.04,Y-u*.1,u*.08,u*.03)}}
+function arch(dz,txt,c){const a=P(dz,-1.05),b=P(dz,1.05),u=a.u;g.fillStyle=c;g.fillRect(a.x-u*.03,a.y-u*.6,u*.06,u*.6);g.fillRect(b.x-u*.03,b.y-u*.6,u*.06,u*.6);g.fillRect(a.x,a.y-u*.6,b.x-a.x,u*.17);g.fillStyle='#fff';g.font=`900 ${Math.max(6,u*.12)}px system-ui`;g.textAlign='center';g.fillText(txt,(a.x+b.x)/2,a.y-u*.48)}
+function finLine(dz){const p=P(dz,0),h=p.u*.09;for(let i=0;i<10;i++){const l=P(dz,-1+i*.2).x,r=P(dz,-1+(i+1)*.2).x;g.fillStyle=i%2?'#fff':'#111';g.fillRect(l,p.y-h,r-l,h)}arch(dz,'🏁 TAMAT','#dc2626')}
+function frame(ts){const dt=Math.min(.05,(ts-(frame.l||ts))/1000);frame.l=ts;update(dt);
+ const th=TH[ri%5];g.save();if(shake>0)g.translate(rnd(-5,5),rnd(-5,5));
+ const sk=g.createLinearGradient(0,0,0,hz);sk.addColorStop(0,th.sky[0]);sk.addColorStop(1,th.sky[1]);g.fillStyle=sk;g.fillRect(0,0,W,hz+3);
+ g.fillStyle='rgba(255,255,255,.75)';g.beginPath();g.arc(W*.72,hz*.5,hz*.11,0,7);g.fill();
+ g.fillStyle=th.tc+'88';g.beginPath();g.moveTo(0,hz);for(let xx=0;xx<=W+20;xx+=20)g.lineTo(xx,hz-(Math.sin((xx+pos*.03)/90+ri)*.5+.5)*hz*.2-hz*.04);g.lineTo(W,hz);g.fill();
+ for(let y=Math.ceil(hz);y<H;y+=3){const s=(y-hz)/(carY-hz);if(s<.01)continue;const st=Math.floor((pos+F/s-F)/90)&1,cx=W/2+off(Math.min(s,1)),rw=HW*s;
+  g.fillStyle=th.gr[st];g.fillRect(0,y,W,3);g.fillStyle=st?'#d33':'#fff';g.fillRect(cx-rw*1.1,y,rw*2.2,3);g.fillStyle=RD[st];g.fillRect(cx-rw,y,rw*2,3);
+  if(st){g.fillStyle='#e8e8e8';g.fillRect(cx-rw*.012,y,rw*.024,3);g.fillRect(cx-rw*.5-rw*.01,y,rw*.02,3);g.fillRect(cx+rw*.5-rw*.01,y,rw*.02,3)}}
+ const it=[],z0=Math.floor(pos/140)*140;
+ for(let j=1;j<=24;j++){const z=z0+j*140,k=(z/140)|0,dz=z-pos;if(dz<5)continue;for(const sd of[-1,1]){const lat=sd*(1.5+((k*7+sd+1)%5)*.18);it.push({dz,f:()=>deco(dz,lat)})}}
+ if(state!='menu'&&state!='over'){
+  for(const o of obs){const dz=o.z-pos;if(!o.hit&&dz>-30&&dz<3200)it.push({dz,f:()=>drawObs(o,dz)})}
+  {const dz=ai.z-pos;if(dz>-110&&dz<3500)it.push({dz,f:()=>{const p=P(dz,ai.x);car(p.x,p.y,p.u,'#ef4444',0)}})}
+  {const dz=L*.5-pos;if(!asked&&dz>5&&dz<3500)it.push({dz,f:()=>arch(dz,'❓ SOALAN','#f59e0b')})}
+  {const dz=L-pos;if(dz>-30&&dz<3500)it.push({dz,f:()=>finLine(dz)})}}
+ it.sort((a,b)=>b.dz-a.dz).forEach(i=>i.f());
+ if(state!='menu'&&state!='over'&&!(inv>0&&Math.floor(inv*12)%2))car(W/2+x*HW,carY,HW,'#2563eb',boost>0);
+ if(sp>MAXV*.95||boost>0){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=2;for(let i=0;i<18;i++){const a=i/18*6.283,r1=Math.max(W,H)*(.38+.1*Math.sin(t*25+i)),r2=r1+Math.max(W,H)*.3;g.beginPath();g.moveTo(W/2+Math.cos(a)*r1,hz+Math.sin(a)*r1*.7);g.lineTo(W/2+Math.cos(a)*r2,hz+Math.sin(a)*r2*.7);g.stroke()}}
+ g.restore();
+ if(state!='menu'){$('hr').textContent=`Pusingan ${ri+1}/20 · ${th.n}`;$('hl').textContent=`❤ ${lives}`;$('hs').textContent=`⭐ ${score}`;$('hv').textContent=`${Math.round(sp/MAXV*180)} km/j${boost>0?' 🚀':''}`;$('bp').style.left=Math.min(100,pos/L*100)+'%';$('ba').style.left=Math.min(100,ai.z/L*100)+'%'}
+ if(AC){eng.frequency.setTargetAtTime(55+sp/MAXV*150,AC.currentTime,.05);engG.gain.setTargetAtTime(state=='race'&&!mute?.03:0,AC.currentTime,.1)}
+ requestAnimationFrame(frame)}
+/* ===== Kawalan ===== */
+const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'up',KeyW:'up',ArrowDown:'dn',KeyS:'dn'};
+addEventListener('keydown',e=>{const k=KM[e.code];if(k){keys[k]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)keys[k]=0});
+[['bl','l'],['br','r'],['bu','up'],['bd','dn']].forEach(([id,k])=>{const e=$(id),on=v=>ev=>{ev.preventDefault();keys[k]=v};e.addEventListener('pointerdown',on(1));['pointerup','pointerleave','pointercancel'].forEach(n=>e.addEventListener(n,on(0)))});
+$('mu').onclick=()=>{initAudio();mute=!mute;$('mu').textContent=mute?'🔇':'🔊'};
+$('fs').onclick=()=>{const e=document.documentElement;try{document.fullscreenElement?document.exitFullscreen():(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch(_){}};
+menu();requestAnimationFrame(frame);
+</script></body></html>
